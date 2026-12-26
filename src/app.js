@@ -6,6 +6,7 @@ import {
   createInitialStageState,
   getStageProgressText,
 } from "./domain/stage.js";
+import { formatMathFragment, setMathText } from "./ui/mathFormat.js";
 import { createPlantGauge } from "./ui/plantGauge.js";
 
 const USER_ID = "guest-local";
@@ -44,12 +45,25 @@ function initMistakeSelect() {
     .join("");
 }
 
+function renderFormula(formula) {
+  const title = document.createElement("strong");
+  title.textContent = formula.title;
+
+  const code = document.createElement("code");
+  setMathText(code, formula.expression);
+
+  const summary = document.createElement("p");
+  setMathText(summary, formula.summary);
+
+  el.formulaBox.replaceChildren(title, code, summary);
+}
+
 function renderStage() {
   const isCleared = Boolean(stageState.isCleared && stageState.correctCount >= 5);
   plantGauge.setStage(stageState.correctCount);
   el.stageStatus.textContent = isCleared
     ? "CLEAR!（5 / 5 問正解で開花しました）"
-    : `成長ステージ: ${stageState.correctCount} / 5`;
+    : getStageProgressText(stageState);
   el.clearBanner.hidden = !isCleared;
 }
 
@@ -59,7 +73,7 @@ function renderQuestion() {
   el.mistakeRow.style.display = "none";
   el.answerInput.value = "";
   el.feedback.textContent = "";
-  el.prompt.textContent = currentQuestion.prompt;
+  setMathText(el.prompt, currentQuestion.prompt);
 }
 
 async function renderReview() {
@@ -70,10 +84,17 @@ async function renderReview() {
     .join(" / ");
 
   el.summary.textContent = `解答数: ${total} / 正解: ${correct} / 正答率: ${rate}%${tagText ? `（${tagText}）` : ""}`;
-  el.historyList.innerHTML = attempts
-    .slice(0, 10)
-    .map((a) => `<li>${a.isCorrect ? "○" : "×"} 解答: ${a.userAnswer}（タグ: ${a.mistakeTag}）</li>`)
-    .join("");
+
+  const items = attempts.slice(0, 10).map((a) => {
+    const li = document.createElement("li");
+    li.appendChild(
+      formatMathFragment(
+        `${a.isCorrect ? "○" : "×"} 解答: ${a.userAnswer}（タグ: ${a.mistakeTag}）`
+      )
+    );
+    return li;
+  });
+  el.historyList.replaceChildren(...items);
 }
 
 el.submitBtn.addEventListener("click", async () => {
@@ -92,7 +113,7 @@ el.submitBtn.addEventListener("click", async () => {
     await repo.saveAttempt(record);
     stageState = advanceStage(stageState, true);
     renderStage();
-    el.feedback.textContent = `正解！ ${currentQuestion.explanation}`;
+    setMathText(el.feedback, `正解！ ${currentQuestion.explanation}`);
     el.mistakeRow.style.display = "none";
     await renderReview();
     return;
@@ -105,7 +126,10 @@ el.submitBtn.addEventListener("click", async () => {
     userAnswer,
     isCorrect: false,
   };
-  el.feedback.textContent = `不正解（正答: ${currentQuestion.expectedAnswer}）。${currentQuestion.explanation}`;
+  setMathText(
+    el.feedback,
+    `不正解（正答: ${currentQuestion.expectedAnswer}）。${currentQuestion.explanation}`
+  );
   el.mistakeRow.style.display = "flex";
 });
 
@@ -118,7 +142,7 @@ el.saveMistakeBtn.addEventListener("click", async () => {
   await repo.saveAttempt(record);
   pendingWrongRecord = null;
   el.mistakeRow.style.display = "none";
-  el.feedback.textContent += "（誤答理由を保存しました）";
+  el.feedback.appendChild(document.createTextNode("（誤答理由を保存しました）"));
   await renderReview();
 });
 
@@ -140,7 +164,7 @@ async function main() {
   initMistakeSelect();
   const formulas = await repo.listFormulas();
   currentFormula = formulas[0];
-  el.formulaBox.innerHTML = `<strong>${currentFormula.title}</strong><br /><code>${currentFormula.expression}</code><p>${currentFormula.summary}</p>`;
+  renderFormula(currentFormula);
   renderStage();
   renderQuestion();
   await renderReview();
