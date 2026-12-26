@@ -5,7 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>数学公式・問題集 MVP</title>
     <style>
+      /* 枠線や余白の計算を border-box に統一 */
       * { box-sizing: border-box; }
+
+      /* ブラウザ全体の高さ基準を固定 */
       html, body {
         margin: 0;
         padding: 0;
@@ -15,7 +18,7 @@
         color: #1f2933;
       }
 
-      /* 3行グリッド：1行目タイトル／2行目ステージ&公式／3行目振り返り&演習 */
+      /* 画面全体：100dvhに収め、3行構成（タイトル / ステージ&公式 / 振り返り&演習）にする */
       .app-shell {
         height: 100dvh;
         max-width: 1200px;
@@ -26,7 +29,7 @@
         gap: 0.75rem;
       }
 
-      /* 1段目：タイトルバー */
+      /* 1段目（タイトルバー）：アプリ名の表示 */
       .title-bar {
         background: #ffffff;
         border: 1px solid #d9e2ec;
@@ -38,32 +41,35 @@
         font-size: 1.2rem;
       }
 
-      /* 2段目・3段目ともに minmax(180px, 2fr) 5fr で縦ラインを揃える */
+      /* 2段目・3段目共通：左＝minmax(150px, 1fr)、右＝5fr で左を狭くしつつ縦ラインを揃える */
       .sub-grid,
       .main-grid {
         display: grid;
-        grid-template-columns: minmax(180px, 2fr) 5fr;
+        grid-template-columns: minmax(150px, 1fr) 5fr;
         gap: 0.75rem;
       }
+      /* 3段目（main-grid）は内包要素のスクロールを有効にするため min-height: 0 を指定 */
       .main-grid {
         min-height: 0;
       }
 
+      /* 2段目・左（成長ステージ枠）：SVG植物と進捗・クリア表示を縦中央に配置 */
       .stage-compact {
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
         gap: 0.25rem;
-        min-height: 148px;
+        min-height: 132px;
         background: #f8fbf8;
         border: 1px solid #d8ead8;
         border-radius: 10px;
-        padding: 0.5rem 0.75rem;
+        padding: 0.45rem 0.6rem;
         text-align: center;
       }
+      /* plantGauge.js が生成する .plant-box を狭い左カラム向けに縮小 */
       .stage-compact .plant-box {
-        width: 72px;
+        width: 64px;
         margin: 0;
         flex-shrink: 0;
       }
@@ -75,30 +81,33 @@
       }
       #stage-status {
         margin: 0;
-        font-size: 0.88rem;
+        font-size: 0.84rem;
         font-weight: bold;
         white-space: nowrap;
       }
+      /* 5問正解時のクリア通知バナー */
       .clear-banner {
         display: flex;
         flex-direction: column;
         align-items: center;
         gap: 0.25rem;
-        padding: 0.25rem 0.45rem;
+        padding: 0.25rem 0.4rem;
         border-radius: 6px;
         background: #fff3e0;
         color: #e65100;
-        font-size: 0.75rem;
+        font-size: 0.72rem;
         font-weight: bold;
       }
       .clear-banner button {
-        padding: 0.25rem 0.5rem;
-        font-size: 0.75rem;
+        padding: 0.22rem 0.45rem;
+        font-size: 0.72rem;
       }
+      /* display: flex より [hidden] を優先させて未クリア時の誤表示を防ぐ */
       .clear-banner[hidden] {
         display: none;
       }
 
+      /* 2段目・右（公式カード）：対象公式・数式・概要を表示 */
       .formula-card {
         background: #ffffff;
         border: 1px solid #d9e2ec;
@@ -123,11 +132,12 @@
         font-size: 0.85rem;
       }
 
+      /* 3段目カード共通（振り返り・演習） */
       section.card {
         background: #ffffff;
         border: 1px solid #d9e2ec;
         border-radius: 10px;
-        padding: 0.9rem 1rem;
+        padding: 0.85rem 0.95rem;
         min-height: 0;
         min-width: 0;
         display: flex;
@@ -138,20 +148,21 @@
         font-size: 1rem;
       }
 
+      /* 3段目・左（振り返りカード）：集計・JSON出力・履歴リスト（リストのみ内スクロール） */
       .review-card {
         overflow: hidden;
       }
       #summary {
         margin: 0 0 0.5rem;
-        font-size: 0.9rem;
+        font-size: 0.85rem;
       }
       #history-list {
         margin: 0.5rem 0 0;
-        padding-left: 1.2rem;
+        padding-left: 1.1rem;
         overflow-y: auto;
         flex: 1;
         min-height: 0;
-        font-size: 0.85rem;
+        font-size: 0.82rem;
       }
       #export-output {
         background: #f6f8fa;
@@ -163,6 +174,7 @@
         margin: 0.5rem 0 0;
       }
 
+      /* 3段目・右（演習カード）：問題文・解答入力・採点・誤答理由タグ・解説 */
       .practice-card {
         justify-content: flex-start;
         gap: 0.75rem;
@@ -204,7 +216,7 @@
         line-height: 1.5;
       }
 
-      /* スマホ縦向きなど狭い画面だけ1カラムに戻す */
+      /* 768px以下（スマホ縦向き等）：1カラムへ切り替え、ページ全体の縦スクロールを許可 */
       @media (max-width: 768px) {
         .app-shell {
           height: auto;
@@ -222,15 +234,19 @@
   </head>
   <body>
     <div class="app-shell">
+      <!-- [1段目] タイトル -->
       <header class="title-bar">
         <h1>数学公式・問題集（Frontend MVP）</h1>
       </header>
 
+      <!-- [2段目] 左：成長ステージ（植物＋進捗） / 右：公式カード -->
       <div class="sub-grid">
         <div class="stage-compact">
+          <!-- plantGauge.js が SVG を注入する領域 -->
           <div id="plant-area"></div>
           <div class="stage-info">
             <p id="stage-status"></p>
+            <!-- 5問正解クリア時のみ表示（app.js で hidden を制御） -->
             <div id="clear-banner" class="clear-banner" hidden>
               <span>CLEAR! 開花しました！</span>
               <button id="restart-stage-btn" type="button">もう1ステージ</button>
@@ -238,9 +254,11 @@
           </div>
         </div>
 
+        <!-- app.js から公式タイトル・式・説明を注入 -->
         <section id="formula-box" class="formula-card"></section>
       </div>
 
+      <!-- [3段目] 左：振り返り（履歴は内スクロール） / 右：演習（出題・採点・誤答タグ） -->
       <main class="main-grid">
         <section class="card review-card">
           <h2>振り返り</h2>
@@ -260,6 +278,7 @@
             <button id="submit-btn" type="button">採点する</button>
             <button id="next-btn" type="button">次の問題</button>
           </div>
+          <!-- 不正解時のみ表示する誤答理由の記録エリア -->
           <div id="mistake-row" class="row" style="display: none;">
             <label for="mistake-select">誤答理由：</label>
             <select id="mistake-select"></select>
@@ -270,6 +289,7 @@
       </main>
     </div>
 
+    <!-- エントリポイント（DOM・ドメイン・リポジトリを接続） -->
     <script type="module" src="./src/app.js"></script>
   </body>
 </html>
