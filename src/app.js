@@ -47,7 +47,9 @@ function initMistakeSelect() {
 function renderStage() {
   const isCleared = Boolean(stageState.isCleared && stageState.correctCount >= 5);
   plantGauge.setStage(stageState.correctCount);
-  el.stageStatus.textContent = `成長ステージ: ${stageState.correctCount} / 5`;
+  el.stageStatus.textContent = isCleared
+    ? "CLEAR!（5 / 5 問正解で開花しました）"
+    : `成長ステージ: ${stageState.correctCount} / 5`;
   el.clearBanner.hidden = !isCleared;
 }
 
