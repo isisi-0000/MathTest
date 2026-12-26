@@ -2,8 +2,17 @@ function randInt(min, max) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
+function randNonZeroInt(min, max) {
+  let value = 0;
+  while (value === 0) {
+    value = randInt(min, max);
+  }
+  return value;
+}
+
 export function generateQuadraticQuestion(formulaId = "quad_formula") {
-  const a = randInt(1, 3);
+  // 二次方程式の条件 a ≠ 0 を保証
+  const a = randNonZeroInt(1, 3);
   const b = randInt(-6, 6);
   const c = randInt(-4, 4);
   const discriminant = b * b - 4 * a * c;
