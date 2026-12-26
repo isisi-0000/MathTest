@@ -15,31 +15,34 @@
         color: #1f2933;
       }
 
-      /* 画面全体を100dvhに固定してページ全体のスクロールを無くす */
+      /* 3行グリッド：1行目タイトル／2行目ステージ&公式／3行目振り返り&演習 */
       .app-shell {
         height: 100dvh;
         max-width: 1200px;
         margin: 0 auto;
         padding: 0.75rem;
         display: grid;
-        grid-template-rows: auto minmax(0, 1fr);
+        grid-template-rows: auto auto minmax(0, 1fr);
         gap: 0.75rem;
       }
 
-      /* 上部ヘッダー（タイトル＋成長ステージ） */
-      .top-bar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 1rem;
+      /* 1段目：タイトルバー */
+      .title-bar {
         background: #ffffff;
         border: 1px solid #d9e2ec;
         border-radius: 10px;
-        padding: 0.5rem 1rem;
+        padding: 0.6rem 1rem;
       }
-      .top-bar h1 {
+      .title-bar h1 {
         margin: 0;
         font-size: 1.2rem;
+      }
+
+      /* 2段目：左＝成長ステージ／右＝公式 */
+      .sub-grid {
+        display: grid;
+        grid-template-columns: 1fr 1.35fr;
+        gap: 0.75rem;
       }
       .stage-compact {
         display: flex;
@@ -47,17 +50,23 @@
         gap: 0.75rem;
         background: #f8fbf8;
         border: 1px solid #d8ead8;
-        border-radius: 8px;
-        padding: 0.25rem 0.75rem;
+        border-radius: 10px;
+        padding: 0.45rem 0.9rem;
       }
-      /* plantGauge.js 内の .plant-box をヘッダー用に小さく上書き */
       .stage-compact .plant-box {
         width: 56px;
         margin: 0;
+        flex-shrink: 0;
+      }
+      .stage-info {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
       }
       #stage-status {
         margin: 0;
-        font-size: 0.9rem;
+        font-size: 0.95rem;
         font-weight: bold;
         white-space: nowrap;
       }
@@ -65,25 +74,45 @@
         display: flex;
         align-items: center;
         gap: 0.5rem;
-        padding: 0.35rem 0.6rem;
+        padding: 0.3rem 0.6rem;
         border-radius: 6px;
         background: #fff3e0;
         color: #e65100;
         font-size: 0.85rem;
         font-weight: bold;
       }
+      .clear-banner[hidden] {
+        display: none;
+      }
 
-      /* メイン2カラム：左（公式・振り返り）／右（演習） */
+      .formula-card {
+        background: #ffffff;
+        border: 1px solid #d9e2ec;
+        border-radius: 10px;
+        padding: 0.6rem 1rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 0.25rem;
+      }
+      #formula-box code {
+        display: inline-block;
+        background: #f0f4f8;
+        padding: 0.2rem 0.5rem;
+        border-radius: 4px;
+        font-size: 0.9rem;
+      }
+      #formula-box p {
+        margin: 0;
+        color: #486581;
+        font-size: 0.82rem;
+      }
+
+      /* 3段目：左＝振り返り／右＝演習 */
       .main-grid {
         min-height: 0;
         display: grid;
-        grid-template-columns: 1fr 1.25fr;
-        gap: 0.75rem;
-      }
-      .left-col {
-        min-height: 0;
-        display: grid;
-        grid-template-rows: auto minmax(0, 1fr);
+        grid-template-columns: 1fr 1.35fr;
         gap: 0.75rem;
       }
 
@@ -101,7 +130,6 @@
         font-size: 1rem;
       }
 
-      /* 振り返りカード内だけ履歴をスクロールさせる */
       .review-card {
         overflow: hidden;
       }
@@ -127,7 +155,6 @@
         margin: 0.5rem 0 0;
       }
 
-      /* 演習カード */
       .practice-card {
         justify-content: flex-start;
         gap: 0.75rem;
@@ -168,19 +195,6 @@
         font-size: 0.95rem;
         line-height: 1.5;
       }
-      #formula-box code {
-        display: inline-block;
-        background: #f0f4f8;
-        padding: 0.25rem 0.5rem;
-        border-radius: 4px;
-        margin: 0.25rem 0;
-        font-size: 0.95rem;
-      }
-      #formula-box p {
-        margin: 0.25rem 0 0;
-        font-size: 0.9rem;
-        color: #486581;
-      }
 
       /* スマホ縦向きなど狭い画面だけ1カラムに戻す */
       @media (max-width: 768px) {
@@ -188,6 +202,7 @@
           height: auto;
           min-height: 100dvh;
         }
+        .sub-grid,
         .main-grid {
           grid-template-columns: 1fr;
         }
@@ -196,32 +211,35 @@
   </head>
   <body>
     <div class="app-shell">
-      <header class="top-bar">
+      <header class="title-bar">
         <h1>数学公式・問題集（Frontend MVP）</h1>
-        <div class="stage-compact">
-          <div id="plant-area"></div>
-          <p id="stage-status"></p>
-          <div id="clear-banner" class="clear-banner" hidden>
-            <span>CLEAR! 開花しました！</span>
-            <button id="restart-stage-btn" type="button">もう1ステージ</button>
-          </div>
-        </div>
       </header>
 
-      <main class="main-grid">
-        <div class="left-col">
-          <section id="formula-box" class="card"></section>
-
-          <section class="card review-card">
-            <h2>振り返り</h2>
-            <p id="summary"></p>
-            <div class="row">
-              <button id="export-btn" type="button">JSONエクスポート</button>
+      <div class="sub-grid">
+        <div class="stage-compact">
+          <div id="plant-area"></div>
+          <div class="stage-info">
+            <p id="stage-status"></p>
+            <div id="clear-banner" class="clear-banner" hidden>
+              <span>CLEAR! 開花しました！</span>
+              <button id="restart-stage-btn" type="button">もう1ステージ</button>
             </div>
-            <pre id="export-output" hidden></pre>
-            <ul id="history-list"></ul>
-          </section>
+          </div>
         </div>
+
+        <section id="formula-box" class="formula-card"></section>
+      </div>
+
+      <main class="main-grid">
+        <section class="card review-card">
+          <h2>振り返り</h2>
+          <p id="summary"></p>
+          <div class="row">
+            <button id="export-btn" type="button">JSONエクスポート</button>
+          </div>
+          <pre id="export-output" hidden></pre>
+          <ul id="history-list"></ul>
+        </section>
 
         <section class="card practice-card">
           <h2>演習</h2>
