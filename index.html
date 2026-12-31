@@ -1,295 +1,406 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ja">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>数学公式・問題集 MVP</title>
-    <style>
-      /* 枠線や余白の計算を border-box に統一 */
-      * { box-sizing: border-box; }
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>石原式 数学トレーニング</title>
+  <style>
+    :root {
+      --bg: #f4f6fa;
+      --ink: #1e293b;
+      --muted: #64748b;
+      --line: #cbd5e1;
+      --card-bg: #ffffff;
+      --accent: #2563eb;
+      --accent-soft: #dbeafe;
+      --ok: #15803d;
+      --ng: #b91c1c;
+    }
 
-      /* ブラウザ全体の高さ基準を固定 */
-      html, body {
-        margin: 0;
-        padding: 0;
-        height: 100%;
-        font-family: system-ui, sans-serif;
-        background: #f5f7f6;
-        color: #1f2933;
-      }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, "Hiragino Sans", sans-serif;
+    }
 
-      /* 画面全体：100dvhに収め、3行構成（タイトル / ステージ&公式 / 振り返り&演習）にする */
-      .app-shell {
-        height: 100dvh;
-        max-width: 1200px;
-        margin: 0 auto;
-        padding: 0.75rem;
-        display: grid;
-        grid-template-rows: auto auto minmax(0, 1fr);
-        gap: 0.75rem;
-      }
+    .app-shell {
+      height: 100dvh;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: 10px;
+      padding: 12px;
+    }
 
-      /* 1段目（タイトルバー）：アプリ名の表示 */
-      .title-bar {
-        background: #ffffff;
-        border: 1px solid #d9e2ec;
-        border-radius: 10px;
-        padding: 0.6rem 1rem;
-      }
-      .title-bar h1 {
-        margin: 0;
-        font-size: 1.2rem;
-      }
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--card-bg);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 14px;
+    }
 
-      /* 2段目・3段目共通：左＝minmax(150px, 1fr)、右＝5fr で左を狭くしつつ縦ラインを揃える */
-      .sub-grid,
-      .main-grid {
-        display: grid;
-        grid-template-columns: minmax(150px, 1fr) 5fr;
-        gap: 0.75rem;
-      }
-      /* 3段目（main-grid）は内包要素のスクロールを有効にするため min-height: 0 を指定 */
-      .main-grid {
-        min-height: 0;
-      }
+    .app-title { margin: 0; font-size: 1.05rem; }
 
-      /* 2段目・左（成長ステージ枠）：SVG植物と進捗・クリア表示を縦中央に配置 */
-      .stage-compact {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 0.25rem;
-        min-height: 132px;
-        background: #f8fbf8;
-        border: 1px solid #d8ead8;
-        border-radius: 10px;
-        padding: 0.45rem 0.6rem;
-        text-align: center;
-      }
-      /* plantGauge.js が生成する .plant-box を狭い左カラム向けに縮小 */
-      .stage-compact .plant-box {
-        width: 64px;
-        margin: 0;
-        flex-shrink: 0;
-      }
-      .stage-info {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 0.25rem;
-      }
-      #stage-status {
-        margin: 0;
-        font-size: 0.84rem;
-        font-weight: bold;
-        white-space: nowrap;
-      }
-      /* 5問正解時のクリア通知バナー */
-      .clear-banner {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 0.25rem;
-        padding: 0.25rem 0.4rem;
-        border-radius: 6px;
-        background: #fff3e0;
-        color: #e65100;
-        font-size: 0.72rem;
-        font-weight: bold;
-      }
-      .clear-banner button {
-        padding: 0.22rem 0.45rem;
-        font-size: 0.72rem;
-      }
-      /* display: flex より [hidden] を優先させて未クリア時の誤表示を防ぐ */
-      .clear-banner[hidden] {
-        display: none;
-      }
+    .icon-btn {
+      border: 1px solid var(--line);
+      background: #fff;
+      border-radius: 8px;
+      width: 36px;
+      height: 36px;
+      font-size: 1.15rem;
+      cursor: pointer;
+    }
 
-      /* 2段目・右（公式カード）：対象公式・数式・概要を表示 */
-      .formula-card {
-        background: #ffffff;
-        border: 1px solid #d9e2ec;
-        border-radius: 10px;
-        padding: 0.7rem 1rem;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        gap: 0.3rem;
-        min-width: 0;
-      }
-      #formula-box code {
-        display: inline-block;
-        background: #f0f4f8;
-        padding: 0.25rem 0.5rem;
-        border-radius: 4px;
-        font-size: 0.95rem;
-      }
-      #formula-box p {
-        margin: 0;
-        color: #486581;
-        font-size: 0.85rem;
-      }
+    .workspace-grid {
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(220px, 290px) minmax(0, 1fr);
+      gap: 12px;
+    }
 
-      /* 3段目カード共通（振り返り・演習） */
-      section.card {
-        background: #ffffff;
-        border: 1px solid #d9e2ec;
-        border-radius: 10px;
-        padding: 0.85rem 0.95rem;
-        min-height: 0;
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-      }
-      section.card h2 {
-        margin: 0 0 0.5rem;
-        font-size: 1rem;
-      }
+    .left-column {
+      min-height: 0;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: 10px;
+    }
 
-      /* 3段目・左（振り返りカード）：集計・JSON出力・履歴リスト（リストのみ内スクロール） */
-      .review-card {
-        overflow: hidden;
-      }
-      #summary {
-        margin: 0 0 0.5rem;
-        font-size: 0.85rem;
-      }
-      #history-list {
-        margin: 0.5rem 0 0;
-        padding-left: 1.1rem;
-        overflow-y: auto;
-        flex: 1;
-        min-height: 0;
-        font-size: 0.82rem;
-      }
-      #export-output {
-        background: #f6f8fa;
-        padding: 0.5rem;
-        border-radius: 6px;
-        overflow: auto;
-        max-height: 120px;
-        font-size: 0.75rem;
-        margin: 0.5rem 0 0;
-      }
+    .plant-card, .review-card {
+      background: var(--card-bg);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
 
-      /* 3段目・右（演習カード）：問題文・解答入力・採点・誤答理由タグ・解説 */
-      .practice-card {
-        justify-content: flex-start;
-        gap: 0.75rem;
-      }
-      #question-prompt {
-        margin: 0;
-        font-size: 1.15rem;
-        line-height: 1.5;
-      }
-      .row {
-        display: flex;
-        gap: 0.5rem;
-        flex-wrap: wrap;
-        align-items: center;
-      }
-      input[type="text"] {
-        padding: 0.5rem 0.7rem;
-        font-size: 1rem;
-        width: 180px;
-        border: 1px solid #bcccdc;
-        border-radius: 6px;
-      }
-      button {
-        padding: 0.5rem 0.9rem;
-        font-size: 0.9rem;
-        cursor: pointer;
-        border-radius: 6px;
-        border: 1px solid #bcccdc;
-        background: #fff;
-      }
-      #submit-btn {
-        background: #2563eb;
-        color: #fff;
-        border-color: #2563eb;
-      }
-      #feedback {
-        margin: 0;
-        font-size: 0.95rem;
-        line-height: 1.5;
-      }
+    .plant-top { display: flex; align-items: center; gap: 10px; }
+    .plant-stage { font-size: 1.8rem; }
+    .plant-gauge {
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .plant-gauge-fill {
+      height: 100%;
+      width: 0%;
+      background: #22c55e;
+      transition: width 0.25s ease;
+    }
 
-      /* 768px以下（スマホ縦向き等）：1カラムへ切り替え、ページ全体の縦スクロールを許可 */
-      @media (max-width: 768px) {
-        .app-shell {
-          height: auto;
-          min-height: 100dvh;
-        }
-        .sub-grid,
-        .main-grid {
-          grid-template-columns: 1fr;
-        }
-        .stage-compact {
-          min-height: auto;
-        }
-      }
-    </style>
-  </head>
-  <body>
-    <div class="app-shell">
-      <!-- [1段目] タイトル -->
-      <header class="title-bar">
-        <h1>数学公式・問題集（Frontend MVP）</h1>
-      </header>
+    .review-card {
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .review-card h2 { margin: 0 0 8px; font-size: 0.95rem; }
 
-      <!-- [2段目] 左：成長ステージ（植物＋進捗） / 右：公式カード -->
-      <div class="sub-grid">
-        <div class="stage-compact">
-          <!-- plantGauge.js が SVG を注入する領域 -->
-          <div id="plant-area"></div>
-          <div class="stage-info">
-            <p id="stage-status"></p>
-            <!-- 5問正解クリア時のみ表示（app.js で hidden を制御） -->
-            <div id="clear-banner" class="clear-banner" hidden>
-              <span>CLEAR! 開花しました！</span>
-              <button id="restart-stage-btn" type="button">もう1ステージ</button>
+    .review-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .review-item {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px;
+      background: #fff;
+      font-size: 0.85rem;
+    }
+    .review-tab {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .review-expr { margin-bottom: 4px; font-weight: 600; }
+    .review-meta { display: flex; justify-content: space-between; gap: 8px; }
+    .mark-ok { color: var(--ok); font-weight: 700; }
+    .mark-ng { color: var(--ng); font-weight: 700; }
+    .review-reason {
+      margin-top: 4px;
+      padding-top: 4px;
+      border-top: 1px dashed #e2e8f0;
+      min-height: 1.3em;
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .right-column {
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .folder-tabs {
+      display: flex;
+      gap: 6px;
+      padding-left: 8px;
+      flex-wrap: wrap;
+    }
+
+    .folder-tab {
+      border: 2px solid transparent;
+      border-bottom: none;
+      border-radius: 10px 10px 0 0;
+      padding: 7px 14px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      opacity: 0.85;
+    }
+    .folder-tab[aria-selected="true"] {
+      opacity: 1;
+      transform: translateY(2px);
+    }
+
+    .topic-card {
+      flex: 1;
+      min-height: 0;
+      border: 3px solid var(--accent);
+      background: var(--accent-soft);
+      border-radius: 0 12px 12px 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+    }
+
+    .inner-box {
+      background: #ffffff;
+      border: 2px solid var(--accent);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .inner-box h2 { margin: 0 0 8px; font-size: 0.95rem; }
+    .formula-box.collapsed .formula-body { display: none; }
+
+    .practice-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .badge {
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+    }
+
+    .question-expr { font-size: 1.35rem; font-weight: 700; margin: 6px 0; }
+    .answer-form { display: flex; gap: 8px; margin-top: 10px; }
+    .answer-input {
+      flex: 1;
+      padding: 9px 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font-size: 1rem;
+    }
+
+    button { cursor: pointer; border-radius: 8px; font-weight: 600; }
+    .primary-btn { background: var(--accent); color: #fff; border: none; padding: 9px 16px; }
+    .secondary-btn { background: #fff; color: var(--ink); border: 1px solid var(--line); padding: 9px 14px; }
+    .danger-btn { background: #fff5f5; color: var(--ng); border: 1px solid #fecaca; padding: 9px 12px; text-align: left; }
+    .danger-solid-btn { background: var(--ng); color: #fff; border: none; padding: 9px 14px; }
+
+    .feedback { margin-top: 10px; font-size: 0.92rem; }
+    .reason-row { margin-top: 6px; display: flex; align-items: center; gap: 8px; }
+
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.35);
+      z-index: 20;
+    }
+    .settings-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: min(340px, 92vw);
+      height: 100dvh;
+      background: #fff;
+      border-left: 1px solid var(--line);
+      z-index: 30;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+    }
+    .drawer-head { display: flex; justify-content: space-between; align-items: center; }
+    .setting-block { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid #e2e8f0; padding-top: 12px; }
+    .toggle-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem; }
+    .drawer-btn { width: 100%; padding: 9px 12px; border: 1px solid var(--line); background: #f8fafc; text-align: left; }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: grid;
+      place-items: center;
+      z-index: 40;
+      padding: 16px;
+    }
+    .modal[hidden], .backdrop[hidden], .settings-drawer[hidden] { display: none; }
+    .modal-card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 18px;
+      width: min(400px, 100%);
+      border: 1px solid var(--line);
+    }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+    @media (max-width: 760px) {
+      .workspace-grid { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
+      .plant-card { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <h1 class="app-title">石原式 数学トレーニング</h1>
+      <button type="button" id="menuToggleBtn" class="icon-btn" aria-label="設定メニュー">≡</button>
+    </header>
+
+    <main class="workspace-grid">
+      <aside class="left-column">
+        <section class="plant-card">
+          <div class="plant-top">
+            <div class="plant-stage" id="plantStage">🌱</div>
+            <div>
+              <div id="plantLevelLabel">Lv.1</div>
+              <div id="plantCountLabel">0問正解</div>
             </div>
           </div>
-        </div>
+          <div class="plant-gauge"><div class="plant-gauge-fill" id="plantGaugeFill"></div></div>
+        </section>
 
-        <!-- app.js から公式タイトル・式・説明を注入 -->
-        <section id="formula-box" class="formula-card"></section>
-      </div>
-
-      <!-- [3段目] 左：振り返り（履歴は内スクロール） / 右：演習（出題・採点・誤答タグ） -->
-      <main class="main-grid">
-        <section class="card review-card">
+        <section class="review-card">
           <h2>振り返り</h2>
-          <p id="summary"></p>
-          <div class="row">
-            <button id="export-btn" type="button">JSONエクスポート</button>
-          </div>
-          <pre id="export-output" hidden></pre>
-          <ul id="history-list"></ul>
+          <ul class="review-list" id="reviewList"></ul>
         </section>
+      </aside>
 
-        <section class="card practice-card">
-          <h2>演習</h2>
-          <p id="question-prompt"></p>
-          <div class="row">
-            <input id="answer-input" type="text" placeholder="解答を入力" />
-            <button id="submit-btn" type="button">採点する</button>
-            <button id="next-btn" type="button">次の問題</button>
-          </div>
-          <!-- 不正解時のみ表示する誤答理由の記録エリア -->
-          <div id="mistake-row" class="row" style="display: none;">
-            <label for="mistake-select">誤答理由：</label>
-            <select id="mistake-select"></select>
-            <button id="save-mistake-btn" type="button">理由を保存</button>
-          </div>
-          <p id="feedback"></p>
-        </section>
-      </main>
+      <section class="right-column">
+        <nav class="folder-tabs" id="folderTabs" role="tablist"></nav>
+        <div class="topic-card" id="topicCard">
+          <section class="inner-box formula-box" id="formulaBox">
+            <h2 id="formulaTitle">公式</h2>
+            <div class="formula-body">
+              <div id="formulaExpr"></div>
+              <p id="formulaDesc" style="margin:6px 0 0;color:var(--muted);font-size:0.88rem;"></p>
+            </div>
+          </section>
+
+          <section class="inner-box practice-box">
+            <div class="practice-head">
+              <h2 style="margin:0;">演習</h2>
+              <span class="badge" id="modeBadge">タブ固定</span>
+            </div>
+            <div class="question-expr" id="promptExpr"></div>
+            <p id="questionText" style="margin:0;color:var(--muted);"></p>
+
+            <form id="answerForm" class="answer-form" autocomplete="off">
+              <input id="answerInput" class="answer-input" type="text" placeholder="解答を入力（Enterで採点）" />
+              <button type="submit" id="submitBtn" class="primary-btn">採点</button>
+              <button type="button" id="nextBtn" class="secondary-btn" hidden>次へ</button>
+            </form>
+
+            <div id="feedbackArea" class="feedback" hidden>
+              <div id="feedbackText"></div>
+              <div id="reasonRow" class="reason-row" hidden>
+                <label for="reasonSelect">理由:</label>
+                <select id="reasonSelect">
+                  <option value="">（未選択）</option>
+                  <option value="計算ミス">計算ミス</option>
+                  <option value="符号ミス">符号ミス</option>
+                  <option value="公式忘れ">公式忘れ</option>
+                  <option value="読み違い">読み違い</option>
+                </select>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="drawerBackdrop" class="backdrop" hidden></div>
+  <aside id="settingsDrawer" class="settings-drawer" hidden>
+    <div class="drawer-head">
+      <h2 style="margin:0;">設定</h2>
+      <button type="button" id="closeDrawerBtn" class="icon-btn">×</button>
     </div>
 
-    <!-- エントリポイント（DOM・ドメイン・リポジトリを接続） -->
-    <script type="module" src="./src/app.js"></script>
-  </body>
+    <div class="setting-block">
+      <label class="toggle-row"><span>誤答理由入力欄</span><input type="checkbox" id="toggleReason" /></label>
+      <label class="toggle-row"><span>公式カードを折りたたむ</span><input type="checkbox" id="toggleCollapse" /></label>
+      <label class="toggle-row">
+        <span>出題モード</span>
+        <select id="studyModeSelect">
+          <option value="fixed">選択中タブで固定</option>
+          <option value="random">連続ランダム</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="setting-block">
+      <div style="font-size:0.85rem;font-weight:700;">表示タブのカスタマイズ</div>
+      <div id="tabCustomizeList" style="display:flex;flex-direction:column;gap:6px;"></div>
+    </div>
+
+    <div class="setting-block">
+      <button type="button" id="openShortcutsBtn" class="drawer-btn">キーボードショートカット一覧</button>
+      <button type="button" id="exportJsonBtn" class="drawer-btn">JSONエクスポート</button>
+      <button type="button" id="openResetModalBtn" class="drawer-btn danger-btn">解答履歴のリセット（植物含む）</button>
+    </div>
+  </aside>
+
+  <div id="resetModal" class="modal" hidden>
+    <div class="modal-card">
+      <h3 style="margin:0 0 8px;">リセット確認</h3>
+      <p style="margin:0;font-size:0.9rem;">解答履歴と植物の成長をリセットしますか？（表示タブ設定は残ります）</p>
+      <div class="modal-actions">
+        <button type="button" id="cancelResetBtn" class="secondary-btn">キャンセル</button>
+        <button type="button" id="confirmResetBtn" class="danger-solid-btn">リセットする</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="shortcutsModal" class="modal" hidden>
+    <div class="modal-card">
+      <h3 style="margin:0 0 8px;">キーボードショートカット</h3>
+      <ul style="margin:0;padding-left:18px;font-size:0.9rem;">
+        <li><strong>Enter</strong>：採点 / 次の問題へ</li>
+        <li><strong>Esc</strong>：メニュー・ポップアップを閉じる</li>
+      </ul>
+      <div class="modal-actions">
+        <button type="button" id="closeShortcutsBtn" class="primary-btn">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
 </html>
