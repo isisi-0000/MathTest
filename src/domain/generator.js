@@ -42,7 +42,7 @@ export function summarizeAttempts(attempts) {
   }, {});
 
   return { total, correct, rate, tagCounts };
-
+}
   const MINUS_CHARS = /[−ー－―‐‑‒–—]/g;
 
 export function normalizeMathAnswer(raw, { allowUnit = "" } = {}) {
@@ -98,4 +98,3 @@ export function checkAnswer(userAnswer, expectedAnswer, options = {}) {
   }
     return false;
   }
-}
