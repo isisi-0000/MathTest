@@ -18,45 +18,71 @@ const STORAGE_KEYS = {
 
 const repo = new LocalProblemRepository();
 
+const pick = (...selectors) => {
+  for (const sel of selectors) {
+    const node = document.querySelector(sel);
+    if (node) return node;
+  }
+  return null;
+};
+
 const el = {
-  appTitle: document.querySelector("#app-title"),
-  menuToggleBtn: document.querySelector("#menu-toggle-btn"),
-  drawer: document.querySelector("#settings-drawer"),
-  backdrop: document.querySelector("#drawer-backdrop"),
-  closeDrawerBtn: document.querySelector("#close-drawer-btn"),
-  toggleReason: document.querySelector("#toggle-reason"),
-  toggleCollapse: document.querySelector("#toggle-collapse"),
-  studyModeSelect: document.querySelector("#study-mode-select"),
-  tabCustomizeList: document.querySelector("#tab-customize-list"),
-  folderTabs: document.querySelector("#folder-tabs"),
-  topicCard: document.querySelector("#topic-card"),
-  formulaBox: document.querySelector("#formula-box"),
-  plantArea: document.querySelector("#plant-area"),
-  stageStatus: document.querySelector("#stage-status"),
-  clearBanner: document.querySelector("#clear-banner"),
-  restartStageBtn: document.querySelector("#restart-stage-btn"),
-  formulaTitle: document.querySelector("#formula-title"),
-  formulaExpr: document.querySelector("#formula-expr"),
-  formulaDesc: document.querySelector("#formula-desc"),
-  prompt: document.querySelector("#question-prompt"),
-  answerInput: document.querySelector("#answer-input"),
-  submitBtn: document.querySelector("#submit-btn"),
-  nextBtn: document.querySelector("#next-btn"),
-  mistakeRow: document.querySelector("#mistake-row"),
-  mistakeSelect: document.querySelector("#mistake-select"),
-  saveMistakeBtn: document.querySelector("#save-mistake-btn"),
-  feedback: document.querySelector("#feedback"),
-  summary: document.querySelector("#summary"),
-  historyList: document.querySelector("#history-list"),
-  exportBtn: document.querySelector("#export-btn"),
-  exportOutput: document.querySelector("#export-output"),
-  resetModal: document.querySelector("#reset-modal"),
-  openResetModalBtn: document.querySelector("#open-reset-modal-btn"),
-  cancelResetBtn: document.querySelector("#cancel-reset-btn"),
-  confirmResetBtn: document.querySelector("#confirm-reset-btn"),
+  appTitle: pick(".app-title", "#app-title"),
+  menuToggleBtn: pick("#menuToggleBtn", "#menu-toggle-btn"),
+  drawer: pick("#settingsDrawer", "#settings-drawer"),
+  backdrop: pick("#drawerBackdrop", "#drawer-backdrop"),
+  closeDrawerBtn: pick("#closeDrawerBtn", "#close-drawer-btn"),
+  toggleReason: pick("#toggleReason", "#toggle-reason"),
+  toggleCollapse: pick("#toggleCollapse", "#toggle-collapse"),
+  studyModeSelect: pick("#studyModeSelect", "#study-mode-select"),
+  tabCustomizeList: pick("#tabCustomizeList", "#tab-customize-list"),
+  folderTabs: pick("#folderTabs", "#folder-tabs"),
+  topicCard: pick("#topicCard", "#topic-card"),
+  formulaBox: pick("#formulaBox", "#formula-box"),
+  formulaTitle: pick("#formulaTitle", "#formula-title"),
+  formulaExpr: pick("#formulaExpr", "#formula-expr"),
+  formulaDesc: pick("#formulaDesc", "#formula-desc"),
+  plantArea: pick("#plantArea", "#plant-area"),
+  plantStage: pick("#plantStage", "#plant-stage"),
+  plantLevelLabel: pick("#plantLevelLabel", "#plant-level-label"),
+  plantCountLabel: pick("#plantCountLabel", "#plant-count-label"),
+  plantGaugeFill: pick("#plantGaugeFill", "#plant-gauge-fill"),
+  stageStatus: pick("#stageStatus", "#stage-status"),
+  clearBanner: pick("#clearBanner", "#clear-banner"),
+  restartStageBtn: pick("#restartStageBtn", "#restart-stage-btn"),
+  prompt: pick("#promptExpr", "#question-prompt"),
+  questionText: pick("#questionText", "#question-text"),
+  modeBadge: pick("#modeBadge", "#mode-badge"),
+  answerForm: pick("#answerForm", "#answer-form"),
+  answerInput: pick("#answerInput", "#answer-input"),
+  submitBtn: pick("#submitBtn", "#submit-btn"),
+  nextBtn: pick("#nextBtn", "#next-btn"),
+  feedbackArea: pick("#feedbackArea", "#feedback-area"),
+  feedbackText: pick("#feedbackText", "#feedback"),
+  reasonRow: pick("#reasonRow", "#mistake-row"),
+  reasonSelect: pick("#reasonSelect", "#mistake-select"),
+  saveMistakeBtn: pick("#saveMistakeBtn", "#save-mistake-btn"),
+  summary: pick("#summary"),
+  historyList: pick("#reviewList", "#history-list"),
+  openShortcutsBtn: pick("#openShortcutsBtn", "#open-shortcuts-btn"),
+  shortcutsModal: pick("#shortcutsModal", "#shortcuts-modal"),
+  closeShortcutsBtn: pick("#closeShortcutsBtn", "#close-shortcuts-btn"),
+  exportBtn: pick("#exportJsonBtn", "#export-btn"),
+  exportOutput: pick("#exportOutput", "#export-output"),
+  openResetModalBtn: pick("#openResetModalBtn", "#open-reset-modal-btn"),
+  resetModal: pick("#resetModal", "#reset-modal"),
+  cancelResetBtn: pick("#cancelResetBtn", "#cancel-reset-btn"),
+  confirmResetBtn: pick("#confirmResetBtn", "#confirm-reset-btn"),
 };
 
 const plantGauge = el.plantArea ? createPlantGauge(el.plantArea) : null;
+
+const TAB_PALETTE = [
+  { tabBg: "#dbeafe", accent: "#2563eb", soft: "#eff6ff", text: "#1e3a8a" },
+  { tabBg: "#dcfce7", accent: "#16a34a", soft: "#f0fdf4", text: "#14532d" },
+  { tabBg: "#fef3c7", accent: "#d97706", soft: "#fffbeb", text: "#78350f" },
+  { tabBg: "#ede9fe", accent: "#7c3aed", soft: "#f5f3ff", text: "#4c1d95" },
+];
 
 function loadJSON(key, fallback) {
   try {
@@ -66,8 +92,13 @@ function loadJSON(key, fallback) {
     return fallback;
   }
 }
+
 function saveJSON(key, value) {
-  localStorage.setItem(key, JSON.stringify(value));
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // ストレージ上限や制限環境は無視
+  }
 }
 
 let formulas = [];
@@ -81,19 +112,32 @@ let settings = {
 };
 let currentQuestion = null;
 let pendingWrongRecord = null;
+let latestAttemptId = null;
 let stageState = createInitialStageState();
 
 function initMistakeSelect() {
-  if (!el.mistakeSelect) return;
-  el.mistakeSelect.innerHTML =
-    `<option value="">（未選択）</option>` +
-    MISTAKE_TAGS.filter((t) => t.id !== "none")
-      .map((t) => `<option value="${t.id}">${t.label}</option>`)
-      .join("");
+  if (!el.reasonSelect) return;
+  const options = MISTAKE_TAGS.filter((t) => t.id !== "none").map(
+    (t) => `<option value="${t.id}">${t.label}</option>`
+  );
+  el.reasonSelect.innerHTML = `<option value="">（未選択）</option>${options.join("")}`;
 }
 
-function getCurrentFormula() {
-  return formulas.find((f) => f.id === activeFormulaId) || formulas[0] || null;
+function getFormulaById(id) {
+  return formulas.find((f) => f.id === id) || formulas[0] || null;
+}
+
+function getPaletteIndex(formulaId) {
+  const idx = formulas.findIndex((f) => f.id === formulaId);
+  return idx >= 0 ? idx % TAB_PALETTE.length : 0;
+}
+
+function applyTopicTheme(formulaId) {
+  if (!el.topicCard) return;
+  const palette = TAB_PALETTE[getPaletteIndex(formulaId)];
+  el.topicCard.dataset.topic = formulaId || "";
+  el.topicCard.style.setProperty("--accent", palette.accent);
+  el.topicCard.style.setProperty("--accent-soft", palette.soft);
 }
 
 function renderTabs() {
@@ -106,11 +150,16 @@ function renderTabs() {
 
   el.folderTabs.replaceChildren(
     ...list.map((f) => {
+      const palette = TAB_PALETTE[getPaletteIndex(f.id)];
       const btn = document.createElement("button");
       btn.type = "button";
       btn.role = "tab";
+      btn.className = "folder-tab";
       btn.textContent = f.title;
       btn.setAttribute("aria-selected", String(f.id === activeFormulaId));
+      btn.style.background = palette.tabBg;
+      btn.style.color = palette.text;
+      btn.style.borderColor = palette.accent;
       btn.addEventListener("click", () => {
         activeFormulaId = f.id;
         renderTabs();
@@ -120,9 +169,7 @@ function renderTabs() {
       return btn;
     })
   );
-  if (el.topicCard) {
-    el.topicCard.dataset.topic = activeFormulaId;
-  }
+  applyTopicTheme(activeFormulaId);
 }
 
 function renderTabCustomize() {
@@ -130,6 +177,9 @@ function renderTabCustomize() {
   el.tabCustomizeList.replaceChildren(
     ...formulas.map((f) => {
       const label = document.createElement("label");
+      label.className = "toggle-row";
+      const span = document.createElement("span");
+      span.textContent = f.title;
       const cb = document.createElement("input");
       cb.type = "checkbox";
       cb.checked = visibleFormulaIds.includes(f.id);
@@ -145,7 +195,7 @@ function renderTabCustomize() {
         saveJSON(STORAGE_KEYS.visibleTabs, visibleFormulaIds);
         renderTabs();
       });
-      label.append(cb, document.createTextNode(` ${f.title}`));
+      label.append(span, cb);
       return label;
     })
   );
@@ -154,15 +204,18 @@ function renderTabCustomize() {
 function syncSettingsUI() {
   if (el.appTitle) el.appTitle.textContent = APP_NAME;
   document.title = APP_NAME;
-  if (el.toggleReason) el.toggleReason.checked = settings.showReason;
-  if (el.toggleCollapse) el.toggleCollapse.checked = settings.collapseFormula;
-  if (el.studyModeSelect) el.studyModeSelect.value = settings.mode;
-  if (el.formulaBox) el.formulaBox.classList.toggle("collapsed", settings.collapseFormula);
+  if (el.toggleReason) el.toggleReason.checked = Boolean(settings.showReason);
+  if (el.toggleCollapse) el.toggleCollapse.checked = Boolean(settings.collapseFormula);
+  if (el.studyModeSelect) el.studyModeSelect.value = settings.mode || "fixed";
+  if (el.formulaBox) el.formulaBox.classList.toggle("collapsed", Boolean(settings.collapseFormula));
+  if (el.modeBadge) {
+    el.modeBadge.textContent = settings.mode === "random" ? "連続ランダム" : "タブ固定";
+  }
   saveJSON(STORAGE_KEYS.settings, settings);
 }
 
 function renderFormula() {
-  const formula = getCurrentFormula();
+  const formula = getFormulaById(activeFormulaId);
   if (!formula) return;
 
   if (el.formulaTitle && el.formulaExpr && el.formulaDesc) {
@@ -183,8 +236,17 @@ function renderFormula() {
 }
 
 function renderStage() {
-  const isCleared = Boolean(stageState.isCleared && stageState.correctCount >= 5);
-  plantGauge?.setStage(stageState.correctCount);
+  const count = Number(stageState.correctCount || 0);
+  const isCleared = Boolean(stageState.isCleared && count >= 5);
+  plantGauge?.setStage(count);
+
+  const lv = Math.floor(count / 5) + 1;
+  const stages = ["🌱", "🌿", "🪴", "🌳", "🌸"];
+  if (el.plantStage) el.plantStage.textContent = stages[Math.min(lv - 1, stages.length - 1)];
+  if (el.plantLevelLabel) el.plantLevelLabel.textContent = `Lv.${lv}`;
+  if (el.plantCountLabel) el.plantCountLabel.textContent = `${count}問正解`;
+  if (el.plantGaugeFill) el.plantGaugeFill.style.width = `${(count % 5) * 20}%`;
+
   if (el.stageStatus) {
     el.stageStatus.textContent = isCleared
       ? "CLEAR!（5 / 5 問正解で開花しました）"
@@ -200,19 +262,31 @@ function renderQuestion() {
     renderTabs();
     renderFormula();
   }
-  const formula = getCurrentFormula();
+  const formula = getFormulaById(activeFormulaId);
   if (!formula) return;
 
   currentQuestion = generateQuadraticQuestion(formula.id);
   pendingWrongRecord = null;
-  if (el.mistakeRow) el.mistakeRow.style.display = "none";
+  latestAttemptId = null;
+
+  if (el.feedbackArea) el.feedbackArea.hidden = true;
+  if (el.reasonRow) {
+    el.reasonRow.hidden = true;
+    el.reasonRow.style.display = "none";
+  }
+  if (el.reasonSelect) el.reasonSelect.value = "";
   if (el.answerInput) {
     el.answerInput.value = "";
     el.answerInput.disabled = false;
     el.answerInput.focus();
   }
-  if (el.feedback) el.feedback.textContent = "";
+  if (el.submitBtn) el.submitBtn.hidden = false;
+  if (el.nextBtn) el.nextBtn.hidden = true;
+  if (el.feedbackText) el.feedbackText.textContent = "";
   if (el.prompt) setMathText(el.prompt, currentQuestion.prompt);
+  if (el.questionText && currentQuestion.questionText) {
+    setMathText(el.questionText, currentQuestion.questionText);
+  }
 }
 
 async function renderReview() {
@@ -223,17 +297,24 @@ async function renderReview() {
     .join(" / ");
 
   if (el.summary) {
-    el.summary.textContent = `解答数: ${total} / 正解: ${correct} / 正答率: ${rate}%${tagText ? `（${tagText}）` : ""}`;
+    el.summary.textContent = `解答数: ${total} / 正解: ${correct} / 正答率: ${rate}%${
+      tagText ? `（${tagText}）` : ""
+    }`;
   }
   if (!el.historyList) return;
 
   const items = attempts.slice(0, 20).map((a) => {
+    const formula = formulas.find((f) => f.id === a.formulaId);
+    const palette = TAB_PALETTE[getPaletteIndex(a.formulaId)];
+
     const li = document.createElement("li");
     li.className = "review-item";
 
     const tabLine = document.createElement("div");
     tabLine.className = "review-tab";
-    tabLine.textContent = a.formulaId || activeFormulaId || "";
+    tabLine.textContent = formula ? formula.title : a.formulaId || activeFormulaId || "";
+    tabLine.style.background = palette.tabBg;
+    tabLine.style.color = palette.text;
 
     const exprLine = document.createElement("div");
     exprLine.className = "review-expr";
@@ -241,15 +322,25 @@ async function renderReview() {
 
     const metaLine = document.createElement("div");
     metaLine.className = "review-meta";
-    metaLine.textContent = `解答: ${a.userAnswer}   ${a.isCorrect ? "○" : "×"}`;
+    const ansSpan = document.createElement("span");
+    ansSpan.textContent = `解答: ${a.userAnswer}`;
+    const markSpan = document.createElement("span");
+    markSpan.className = a.isCorrect ? "mark-ok" : "mark-ng";
+    markSpan.textContent = a.isCorrect ? "○" : "×";
+    metaLine.append(ansSpan, markSpan);
 
     li.append(tabLine, exprLine, metaLine);
 
-    // 正解は3段、不正解のみ4段目（理由が空でも枠を維持）
     if (!a.isCorrect) {
       const reasonLine = document.createElement("div");
       reasonLine.className = "review-reason";
-      const label = a.mistakeTag && a.mistakeTag !== "none" ? a.mistakeTag : "";
+      const tagObj = MISTAKE_TAGS.find((t) => t.id === a.mistakeTag);
+      const label =
+        a.mistakeTag && a.mistakeTag !== "none"
+          ? tagObj
+            ? tagObj.label
+            : a.mistakeTag
+          : "";
       reasonLine.textContent = `理由: ${label}`;
       li.appendChild(reasonLine);
     }
@@ -258,10 +349,13 @@ async function renderReview() {
   el.historyList.replaceChildren(...items);
 }
 
-async function handleSubmit() {
+async function handleSubmit(event) {
+  event?.preventDefault();
   if (!currentQuestion || !el.answerInput) return;
-  const formula = getCurrentFormula();
-  const userAnswer = el.answerInput.value;
+  const formula = getFormulaById(activeFormulaId);
+  const userAnswer = el.answerInput.value.trim();
+  if (!userAnswer) return;
+
   const isCorrect = checkAnswer(userAnswer, currentQuestion.expectedAnswer);
 
   if (isCorrect) {
@@ -276,128 +370,84 @@ async function handleSubmit() {
     await repo.saveAttempt(record);
     stageState = advanceStage(stageState, true);
     renderStage();
-    if (el.feedback) setMathText(el.feedback, `正解！ ${currentQuestion.explanation}`);
-    if (el.mistakeRow) el.mistakeRow.style.display = "none";
-    await renderReview();
-    return;
+    if (el.feedbackArea) el.feedbackArea.hidden = false;
+    if (el.feedbackText) setMathText(el.feedbackText, `正解！ ${currentQuestion.explanation}`);
+    if (el.reasonRow) {
+      el.reasonRow.hidden = true;
+      el.reasonRow.style.display = "none";
+    }
+    pendingWrongRecord = null;
+    latestAttemptId = record.id ?? null;
+  } else {
+    const record = createAttemptRecord({
+      userId: USER_ID,
+      formulaId: formula.id,
+      questionPrompt: currentQuestion.prompt,
+      userAnswer,
+      isCorrect: false,
+      mistakeTag: "none",
+    });
+    await repo.saveAttempt(record);
+    pendingWrongRecord = record;
+    latestAttemptId = record.id ?? null;
+
+    if (el.feedbackArea) el.feedbackArea.hidden = false;
+    if (el.feedbackText) {
+      setMathText(
+        el.feedbackText,
+        `不正解（正答: ${currentQuestion.expectedAnswer}）。${currentQuestion.explanation}`
+      );
+    }
+    const showReasonBox = Boolean(settings.showReason);
+    if (el.reasonRow) {
+      el.reasonRow.hidden = !showReasonBox;
+      el.reasonRow.style.display = showReasonBox ? "flex" : "none";
+    }
   }
 
-  pendingWrongRecord = {
-    userId: USER_ID,
-    formulaId: formula.id,
-    questionPrompt: currentQuestion.prompt,
-    userAnswer,
-    isCorrect: false,
-  };
-  if (el.feedback) {
-    setMathText(
-      el.feedback,
-      `不正解（正答: ${currentQuestion.expectedAnswer}）。${currentQuestion.explanation}`
-    );
+  el.answerInput.disabled = true;
+  if (el.submitBtn) el.submitBtn.hidden = true;
+  if (el.nextBtn) {
+    el.nextBtn.hidden = false;
+    el.nextBtn.focus();
   }
-  if (el.mistakeRow) {
-    el.mistakeRow.style.display = settings.showReason ? "flex" : "none";
-  }
-}
-
-el.submitBtn?.addEventListener("click", handleSubmit);
-
-el.saveMistakeBtn?.addEventListener("click", async () => {
-  if (!pendingWrongRecord) return;
-  const chosen = el.mistakeSelect?.value || "";
-  const record = createAttemptRecord({
-    ...pendingWrongRecord,
-    mistakeTag: chosen || "none",
-  });
-  await repo.saveAttempt(record);
-  pendingWrongRecord = null;
-  if (el.mistakeRow) el.mistakeRow.style.display = "none";
-  el.feedback?.appendChild(document.createTextNode("（誤答理由を保存しました）"));
   await renderReview();
-});
-
-el.nextBtn?.addEventListener("click", renderQuestion);
-
-function resetStageAndHistory() {
-  stageState = createInitialStageState();
-  if (typeof repo.clearAttempts === "function") {
-    repo.clearAttempts(USER_ID);
-  }
-  renderStage();
-  renderReview();
-  renderQuestion();
 }
 
-el.restartStageBtn?.addEventListener("click", () => {
-  stageState = createInitialStageState();
-  renderStage();
-  renderQuestion();
-});
-
-el.openResetModalBtn?.addEventListener("click", () => {
-  if (el.resetModal) el.resetModal.hidden = false;
-});
-el.cancelResetBtn?.addEventListener("click", () => {
-  if (el.resetModal) el.resetModal.hidden = true;
-});
-el.confirmResetBtn?.addEventListener("click", () => {
-  resetStageAndHistory();
-  if (el.resetModal) el.resetModal.hidden = true;
-});
+async function saveReasonSelection() {
+  const target = pendingWrongRecord || (latestAttemptId ? { id: latestAttemptId } : null);
+  if (!target || !el.reasonSelect) return;
+  const tag = el.reasonSelect.value || "none";
+  if (typeof repo.updateAttemptMistakeTag === "function") {
+    await repo.updateAttemptMistakeTag(USER_ID, target.id, tag);
+  } else if (pendingWrongRecord) {
+    const updated = createAttemptRecord({
+      ...pendingWrongRecord,
+      mistakeTag: tag,
+    });
+    await repo.saveAttempt(updated);
+  }
+  await renderReview();
+}
 
 function setDrawer(open) {
   if (el.drawer) el.drawer.hidden = !open;
   if (el.backdrop) el.backdrop.hidden = !open;
-}
-el.menuToggleBtn?.addEventListener("click", () => setDrawer(true));
-el.closeDrawerBtn?.addEventListener("click", () => setDrawer(false));
-el.backdrop?.addEventListener("click", () => setDrawer(false));
-
-el.toggleReason?.addEventListener("change", (e) => {
-  settings.showReason = e.target.checked;
-  syncSettingsUI();
-});
-el.toggleCollapse?.addEventListener("change", (e) => {
-  settings.collapseFormula = e.target.checked;
-  syncSettingsUI();
-});
-el.studyModeSelect?.addEventListener("change", (e) => {
-  settings.mode = e.target.value;
-  syncSettingsUI();
-});
-
-el.exportBtn?.addEventListener("click", async () => {
-  const json = await repo.exportAttemptsJson(USER_ID);
-  if (el.exportOutput) {
-    el.exportOutput.hidden = false;
-    el.exportOutput.textContent = json;
-  }
-});
-
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") {
-    setDrawer(false);
-    if (el.resetModal) el.resetModal.hidden = true;
-  }
-});
-
-async function main() {
-  initMistakeSelect();
-  formulas = await repo.listFormulas();
-  const savedTabs = loadJSON(STORAGE_KEYS.visibleTabs, null);
-  visibleFormulaIds = Array.isArray(savedTabs) && savedTabs.length
-    ? savedTabs.filter((id) => formulas.some((f) => f.id === id))
-    : formulas.map((f) => f.id);
-  if (!visibleFormulaIds.length) visibleFormulaIds = formulas.map((f) => f.id);
-  activeFormulaId = visibleFormulaIds[0];
-
-  syncSettingsUI();
-  renderTabCustomize();
-  renderTabs();
-  renderFormula();
-  renderStage();
-  renderQuestion();
-  await renderReview();
+  el.menuToggleBtn?.setAttribute("aria-expanded", String(open));
 }
 
-main();
+function setModal(modalEl, open) {
+  if (modalEl) modalEl.hidden = !open;
+}
+
+el.answerForm?.addEventListener("submit", handleSubmit);
+el.submitBtn?.addEventListener("click", (e) => {
+  if (!el.answerForm) handleSubmit(e);
+});
+el.nextBtn?.addEventListener("click", renderQuestion);
+
+el.reasonSelect?.addEventListener("change", saveReasonSelection);
+el.saveMistakeBtn?.addEventListener("click", async () => {
+  await saveReasonSelection();
+  if (el.feedbackText) {
+    el.feedbackText.append
