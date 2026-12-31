@@ -1,3 +1,5 @@
+const MINUS_CHARS = /[−ー－―‐‑‒–—]/g;
+
 function randInt(min, max) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
 }
@@ -24,26 +26,6 @@ export function generateQuadraticQuestion(formulaId = "quad_formula") {
     explanation: `a=${a}, b=${b}, c=${c} より D = (${b})^2 - 4×${a}×(${c}) = ${discriminant}。`,
   };
 }
-
-export function checkAnswer(userAnswer, expectedAnswer) {
-  const normalizedUser = userAnswer.trim().replace(/\s+/g, "");
-  const normalizedExpected = expectedAnswer.trim().replace(/\s+/g, "");
-  return normalizedUser !== "" && normalizedUser === normalizedExpected;
-}
-
-export function summarizeAttempts(attempts) {
-  const total = attempts.length;
-  const correct = attempts.filter((a) => a.isCorrect).length;
-  const rate = total === 0 ? 0 : Math.round((correct / total) * 100);
-
-  const tagCounts = attempts.reduce((acc, item) => {
-    acc[item.mistakeTag] = (acc[item.mistakeTag] ?? 0) + 1;
-    return acc;
-  }, {});
-
-  return { total, correct, rate, tagCounts };
-}
-  const MINUS_CHARS = /[−ー－―‐‑‒–—]/g;
 
 export function normalizeMathAnswer(raw, { allowUnit = "" } = {}) {
   let s = String(raw ?? "")
@@ -96,5 +78,18 @@ export function checkAnswer(userAnswer, expectedAnswer, options = {}) {
   if (uNum !== null && eNum !== null) {
     return Math.abs(uNum - eNum) < 1e-9;
   }
-    return false;
-  }
+  return false;
+}
+
+export function summarizeAttempts(attempts) {
+  const total = attempts.length;
+  const correct = attempts.filter((a) => a.isCorrect).length;
+  const rate = total === 0 ? 0 : Math.round((correct / total) * 100);
+
+  const tagCounts = attempts.reduce((acc, item) => {
+    acc[item.mistakeTag] = (acc[item.mistakeTag] ?? 0) + 1;
+    return acc;
+  }, {});
+
+  return { total, correct, rate, tagCounts };
+}
