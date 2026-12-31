@@ -450,4 +450,114 @@ el.reasonSelect?.addEventListener("change", saveReasonSelection);
 el.saveMistakeBtn?.addEventListener("click", async () => {
   await saveReasonSelection();
   if (el.feedbackText) {
-    el.feedbackText.append
+    el.feedbackText.appendChild(document.createTextNode("（誤答理由を保存しました）"));
+  }
+});
+
+el.menuToggleBtn?.addEventListener("click", () => setDrawer(true));
+el.closeDrawerBtn?.addEventListener("click", () => setDrawer(false));
+el.backdrop?.addEventListener("click", () => setDrawer(false));
+
+el.toggleReason?.addEventListener("change", (e) => {
+  settings.showReason = e.target.checked;
+  syncSettingsUI();
+});
+el.toggleCollapse?.addEventListener("change", (e) => {
+  settings.collapseFormula = e.target.checked;
+  syncSettingsUI();
+});
+el.studyModeSelect?.addEventListener("change", (e) => {
+  settings.mode = e.target.value;
+  syncSettingsUI();
+});
+
+el.openShortcutsBtn?.addEventListener("click", () => {
+  setDrawer(false);
+  setModal(el.shortcutsModal, true);
+});
+el.closeShortcutsBtn?.addEventListener("click", () => setModal(el.shortcutsModal, false));
+
+el.exportBtn?.addEventListener("click", async () => {
+  const json = await repo.exportAttemptsJson(USER_ID);
+  if (el.exportOutput) {
+    el.exportOutput.hidden = false;
+    el.exportOutput.textContent = json;
+  }
+  const blob = new Blob([json], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "mathtest-attempts.json";
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+el.restartStageBtn?.addEventListener("click", () => {
+  stageState = createInitialStageState();
+  renderStage();
+  renderQuestion();
+});
+
+el.openResetModalBtn?.addEventListener("click", () => {
+  setDrawer(false);
+  setModal(el.resetModal, true);
+});
+el.cancelResetBtn?.addEventListener("click", () => setModal(el.resetModal, false));
+el.confirmResetBtn?.addEventListener("click", async () => {
+  stageState = createInitialStageState();
+  if (typeof repo.clearAttempts === "function") {
+    await repo.clearAttempts(USER_ID);
+  }
+  setModal(el.resetModal, false);
+  renderStage();
+  await renderReview();
+  renderQuestion();
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    setDrawer(false);
+    setModal(el.resetModal, false);
+    setModal(el.shortcutsModal, false);
+  } else if (
+    e.key === "Enter" &&
+    el.nextBtn &&
+    !el.nextBtn.hidden &&
+    document.activeElement !== el.reasonSelect
+  ) {
+    e.preventDefault();
+    renderQuestion();
+  }
+});
+
+async function main() {
+  initMistakeSelect();
+  formulas = await repo.listFormulas();
+  if (!Array.isArray(formulas) || formulas.length === 0) {
+    throw new Error("formulas が空です");
+  }
+
+  const savedTabs = loadJSON(STORAGE_KEYS.visibleTabs, null);
+  visibleFormulaIds = Array.isArray(savedTabs)
+    ? savedTabs.filter((id) => formulas.some((f) => f.id === id))
+    : formulas.map((f) => f.id);
+  if (visibleFormulaIds.length === 0) {
+    visibleFormulaIds = formulas.map((f) => f.id);
+  }
+  activeFormulaId = visibleFormulaIds[0];
+
+  syncSettingsUI();
+  renderTabCustomize();
+  renderTabs();
+  renderFormula();
+  renderStage();
+  renderQuestion();
+  await renderReview();
+}
+
+main().catch((err) => {
+  console.error("MathTest init error:", err);
+  if (el.prompt) {
+    el.prompt.textContent = `初期化エラー: ${err.message}`;
+  }
+});
