@@ -101,6 +101,51 @@ function saveJSON(key, value) {
   }
 }
 
+const KEYPAD_PRESETS = {
+  number: [{ label: "－", insert: "-" }],
+  fraction: [
+    { label: "－", insert: "-" },
+    { label: "/", insert: "/" },
+  ],
+  power: [
+    { label: "－", insert: "-" },
+    { label: "²", insert: "^2" },
+    { label: "/", insert: "/" },
+  ],
+};
+
+function insertAtCursor(input, text) {
+  if (!input || input.disabled) return;
+  const start = input.selectionStart ?? input.value.length;
+  const end = input.selectionEnd ?? input.value.length;
+  input.value = input.value.slice(0, start) + text + input.value.slice(end);
+  const nextPos = start + text.length;
+  input.focus();
+  input.setSelectionRange(nextPos, nextPos);
+}
+
+function renderKeypad(question) {
+  const bar = document.querySelector("#keypadBar");
+  if (!bar) return;
+
+  const presetKey = question?.keypad || "number";
+  const buttons = [...(KEYPAD_PRESETS[presetKey] || KEYPAD_PRESETS.number)];
+  if (question?.unit) {
+    buttons.push({ label: question.unit, insert: question.unit });
+  }
+
+  bar.replaceChildren(
+    ...buttons.map((item) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "keypad-btn";
+      btn.textContent = item.label;
+      btn.addEventListener("click", () => insertAtCursor(el.answerInput, item.insert));
+      return btn;
+    })
+  );
+}
+
 let formulas = [];
 let activeFormulaId = null;
 let visibleFormulaIds = [];
