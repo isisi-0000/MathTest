@@ -42,4 +42,60 @@ export function summarizeAttempts(attempts) {
   }, {});
 
   return { total, correct, rate, tagCounts };
+
+  const MINUS_CHARS = /[−ー－―‐‑‒–—]/g;
+
+export function normalizeMathAnswer(raw, { allowUnit = "" } = {}) {
+  let s = String(raw ?? "")
+    .normalize("NFKC")
+    .replace(MINUS_CHARS, "-")
+    .replace(/²/g, "^2")
+    .replace(/³/g, "^3")
+    .replace(/\s+/g, "")
+    .toLowerCase();
+
+  // 先頭の "x=" "y=" "d=" などを外す
+  s = s.replace(/^(x|y|d|p|s)=/, "");
+
+  // 単位を扱う単元なら、末尾の単位を分離して検証しやすくする
+  let unit = "";
+  if (allowUnit) {
+    const u = allowUnit.normalize("NFKC").replace(/\s+/g, "").toLowerCase();
+    if (s.endsWith(u)) {
+      unit = u;
+      s = s.slice(0, -u.length);
+    }
+  }
+
+  return { value: s, unit };
+}
+
+function parseFractionOrNumber(str) {
+  if (/^[+-]?\d+$/.test(str)) {
+    return Number(str);
+  }
+  const match = str.match(/^([+-]?\d+)\/([+-]?\d+)$/);
+  if (!match) return null;
+  const num = Number(match[1]);
+  const den = Number(match[2]);
+  if (den === 0) return null;
+  return num / den;
+}
+
+export function checkAnswer(userAnswer, expectedAnswer, options = {}) {
+  const user = normalizeMathAnswer(userAnswer, options);
+  const expected = normalizeMathAnswer(expectedAnswer, options);
+
+  if (!user.value || !expected.value) return false;
+  if (options.allowUnit && user.unit !== expected.unit) return false;
+
+  if (user.value === expected.value) return true;
+
+  const uNum = parseFractionOrNumber(user.value);
+  const eNum = parseFractionOrNumber(expected.value);
+  if (uNum !== null && eNum !== null) {
+    return Math.abs(uNum - eNum) < 1e-9;
+  }
+    return false;
+  }
 }
