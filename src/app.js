@@ -259,9 +259,58 @@ function syncSettingsUI() {
   saveJSON(STORAGE_KEYS.settings, settings);
 }
 
+function renderDiscriminantSheet(formula) {
+  const wrap = document.createElement("div");
+  wrap.className = "formula-sheet";
+  wrap.innerHTML = `
+    <h3 class="formula-sheet-heading">${formula.title || "解の公式"}</h3>
+    <div class="formula-eq-row">
+      <span>ax<sup>2</sup> + bx + c = 0 (a ≠ 0) ⇒ x =</span>
+      <span class="frac">
+        <span class="frac-num">
+          -b ±
+          <span class="sqrt-wrap">
+            <span class="sqrt-sign">√</span>
+            <span class="sqrt-body">(b<sup>2</sup> - 4ac)</span>
+          </span>
+        </span>
+        <span class="frac-den">2a</span>
+      </span>
+    </div>
+    <p class="formula-note">二次方程式の解を判別するための式”判別式”の値を計算する。</p>
+    <div class="formula-arrow" aria-hidden="true">⇓</div>
+    <div class="discriminant-heading">
+      <span>判別式</span>
+      <span>D= b<sup>2</sup> - 4ac</span>
+    </div>
+    <div class="branch-wrap">
+      <svg class="branch-brace-svg" viewBox="0 0 18 84" fill="none" aria-hidden="true">
+        <path
+          d="M16 2 C9 2 9 8 9 16 L9 34 C9 39 6 42 2 42 C6 42 9 45 9 50 L9 68 C9 76 9 82 16 82"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+      <div class="branch-list">
+        <div class="branch-line"><span>D &gt; 0</span><span>：</span><span>異なる2つの実数解</span></div>
+        <div class="branch-line"><span>D = 0</span><span>：</span><span>重解</span></div>
+        <div class="branch-line"><span>D &lt; 0</span><span>：</span><span>実数解なし</span></div>
+      </div>
+    </div>
+  `;
+  return wrap;
+}
+
 function renderFormula() {
   const formula = getFormulaById(activeFormulaId);
   if (!formula) return;
+
+  if (formula.id === "quad_formula" && el.formulaBox) {
+    el.formulaBox.replaceChildren(renderDiscriminantSheet(formula));
+    return;
+  }
 
   if (el.formulaTitle && el.formulaExpr && el.formulaDesc) {
     el.formulaTitle.textContent = formula.title;
