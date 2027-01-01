@@ -43,7 +43,6 @@ const el = {
   formulaExpr: pick("#formulaExpr", "#formula-expr"),
   formulaDesc: pick("#formulaDesc", "#formula-desc"),
   plantArea: pick("#plantArea", "#plant-area"),
-  plantStage: pick("#plantStage", "#plant-stage"),
   plantLevelLabel: pick("#plantLevelLabel", "#plant-level-label"),
   plantCountLabel: pick("#plantCountLabel", "#plant-count-label"),
   plantGaugeFill: pick("#plantGaugeFill", "#plant-gauge-fill"),
@@ -55,6 +54,7 @@ const el = {
   modeBadge: pick("#modeBadge", "#mode-badge"),
   answerForm: pick("#answerForm", "#answer-form"),
   answerInput: pick("#answerInput", "#answer-input"),
+  keypadBar: pick("#keypadBar", "#keypad-bar"),
   submitBtn: pick("#submitBtn", "#submit-btn"),
   nextBtn: pick("#nextBtn", "#next-btn"),
   feedbackArea: pick("#feedbackArea", "#feedback-area"),
@@ -84,6 +84,19 @@ const TAB_PALETTE = [
   { tabBg: "#ede9fe", accent: "#7c3aed", soft: "#f5f3ff", text: "#4c1d95" },
 ];
 
+const KEYPAD_PRESETS = {
+  number: [{ label: "－", insert: "-" }],
+  fraction: [
+    { label: "－", insert: "-" },
+    { label: "/", insert: "/" },
+  ],
+  power: [
+    { label: "－", insert: "-" },
+    { label: "²", insert: "^2" },
+    { label: "/", insert: "/" },
+  ],
+};
+
 function loadJSON(key, fallback) {
   try {
     const raw = localStorage.getItem(key);
@@ -101,19 +114,6 @@ function saveJSON(key, value) {
   }
 }
 
-const KEYPAD_PRESETS = {
-  number: [{ label: "－", insert: "-" }],
-  fraction: [
-    { label: "－", insert: "-" },
-    { label: "/", insert: "/" },
-  ],
-  power: [
-    { label: "－", insert: "-" },
-    { label: "²", insert: "^2" },
-    { label: "/", insert: "/" },
-  ],
-};
-
 function insertAtCursor(input, text) {
   if (!input || input.disabled) return;
   const start = input.selectionStart ?? input.value.length;
@@ -125,7 +125,7 @@ function insertAtCursor(input, text) {
 }
 
 function renderKeypad(question) {
-  const bar = document.querySelector("#keypadBar");
+  const bar = el.keypadBar;
   if (!bar) return;
 
   const presetKey = question?.keypad || "number";
@@ -282,16 +282,20 @@ function renderFormula() {
 
 function renderStage() {
   const count = Number(stageState.correctCount || 0);
+  const clamped = Math.max(0, Math.min(5, count));
   const isCleared = Boolean(stageState.isCleared && count >= 5);
-  plantGauge?.setStage(count);
 
-  const lv = Math.floor(count / 5) + 1;
-  const stages = ["🌱", "🌿", "🪴", "🌳", "🌸"];
-  if (el.plantStage) el.plantStage.textContent = stages[Math.min(lv - 1, stages.length - 1)];
-  if (el.plantLevelLabel) el.plantLevelLabel.textContent = `Lv.${lv}`;
-  if (el.plantCountLabel) el.plantCountLabel.textContent = `${count}問正解`;
-  if (el.plantGaugeFill) el.plantGaugeFill.style.width = `${(count % 5) * 20}%`;
+  plantGauge?.setStage(clamped);
 
+  if (el.plantLevelLabel) {
+    el.plantLevelLabel.textContent = isCleared ? "CLEAR" : `Lv.${clamped}`;
+  }
+  if (el.plantCountLabel) {
+    el.plantCountLabel.textContent = `${clamped} / 5 問正解`;
+  }
+  if (el.plantGaugeFill) {
+    el.plantGaugeFill.style.width = `${(clamped / 5) * 100}%`;
+  }
   if (el.stageStatus) {
     el.stageStatus.textContent = isCleared
       ? "CLEAR!（5 / 5 問正解で開花しました）"
@@ -332,6 +336,7 @@ function renderQuestion() {
   if (el.questionText && currentQuestion.questionText) {
     setMathText(el.questionText, currentQuestion.questionText);
   }
+  renderKeypad(currentQuestion);
 }
 
 async function renderReview() {
@@ -401,7 +406,9 @@ async function handleSubmit(event) {
   const userAnswer = el.answerInput.value.trim();
   if (!userAnswer) return;
 
-  const isCorrect = checkAnswer(userAnswer, currentQuestion.expectedAnswer);
+  const isCorrect = checkAnswer(userAnswer, currentQuestion.expectedAnswer, {
+    allowUnit: currentQuestion.unit || "",
+  });
 
   if (isCorrect) {
     const record = createAttemptRecord({
