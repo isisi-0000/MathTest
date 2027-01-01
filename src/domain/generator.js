@@ -16,7 +16,7 @@ export function generateQuadraticQuestion(formulaId = "quad_formula") {
   // 二次方程式の条件 a ≠ 0 を保証
   const a = randNonZeroInt(1, 3);
   const b = randInt(-6, 6);
-  const c = randInt(-4, 4);
+  const c = randNonZeroInt(-4, 4);
   const discriminant = b * b - 4 * a * c;
 
   return {
